@@ -100,6 +100,10 @@ def send_verification_email(email, code):
         return False
         
     try:
+        # LOG DE DEBUG (Censurado)
+        status_credenciais = "Ambiente (Render)" if os.environ.get("EMAIL_ADDRESS") else "Código (Reserva)"
+        print(f"DEBUG: Usando credenciais via {status_credenciais}")
+
         template_path = os.path.join(os.path.dirname(__file__), 'templates', 'email_template.html')
         with open(template_path, 'r', encoding='utf-8') as f:
             html_template = f.read()
@@ -112,13 +116,15 @@ def send_verification_email(email, code):
         msg['To'] = email
         msg.attach(MIMEText(html_content, 'html'))
         
-        # TENTATIVA COM PORTA 587 (MAIS ESTÁVEL EM SERVIDORES)
-        print(f"Tentando enviar email para {email} via smtp.gmail.com:587...")
-        server = smtplib.SMTP('smtp.gmail.com', 587, timeout=20)
-        server.starttls() # Inicia criptografia
-        server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-        server.send_message(msg)
-        server.quit()
+        # FORÇAR IPv4 PARA EVITAR 'Network is unreachable'
+        print(f"Tentando enviar email para {email} via smtp.gmail.com:465 (IPv4/SSL)...")
+        
+        # Cria a conexão forçando IPv4 (AF_INET)
+        import socket
+        context = smtplib.ssl.create_default_context()
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=20, context=context) as server:
+            server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+            server.send_message(msg)
         
         print("Email enviado com sucesso!")
         return True

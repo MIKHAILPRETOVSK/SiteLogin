@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificação - Gabriel Antunes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="main-container">
+        <div class="login-card">
+            <h1>Sistema de Login<br>Gabriel Antunes</h1>
+            <p class="subtitle">Crie sua conta</p>
+            
+            <div class="verification-header">
+                <h2>Verificação de Email</h2>
+                <p>Enviamos um código de verificação para<br><span class="highlight-email">{{ email }}</span></p>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="messages">
+                        {% for category, message in messages %}
+                            <div class="msg {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('verify_code') }}">
+                <input type="hidden" name="email" value="{{ email }}">
+                <div class="input-group">
+                    <label for="code">Código de Verificação</label>
+                    <input type="text" id="code" name="code" required maxlength="6" class="code-input" placeholder="0 0 0 0 0 0" {% if success_verify %}value="{{ request.form.code }}"{% endif %}>
+                    <p class="helper-text">Digite o código de 6 dígitos enviado para seu email</p>
+                </div>
+                <button type="submit" class="btn-submit">Verificar</button>
+            </form>
+            
+            <div class="footer-links">
+                <p>Não recebeu o código? <a href="{{ url_for('resend_code', email=email) }}">Reenviar código</a></p>
+                <br>
+                <a href="{{ url_for('register') }}" class="back-link">Voltar ao cadastro</a>
+            </div>
+        </div>
+    </div>
+
+    {% if success_verify %}
+    <div class="success-overlay">
+        Conta verificada com sucesso! Redirecionando para login...
+    </div>
+    <script>
+        setTimeout(function() {
+            window.location.href = "{{ url_for('login') }}";
+        }, 2000);
+    </script>
+    {% endif %}
+</body>
+</html>

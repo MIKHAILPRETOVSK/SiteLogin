@@ -1,0 +1,273 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #3a0ca3 0%, #b00020 100%); /* Deep Purple to Deep Red */
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+}
+
+.main-container {
+    width: 100%;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    background-color: #000000;
+    padding: 60px 40px;
+    border-radius: 20px;
+    width: 450px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+}
+
+h1 {
+    color: white;
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    line-height: 1.2;
+}
+
+.subtitle {
+    color: #ffffff;
+    font-size: 16px;
+    margin-bottom: 30px;
+    font-weight: 400;
+}
+
+/* Verification Specifics */
+.verification-header {
+    margin-bottom: 30px;
+}
+
+.verification-header h2 {
+    color: #ffffff; 
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.verification-header p {
+    color: #888;
+    font-size: 14px;
+}
+
+.highlight-email {
+    color: #4b7bff;
+    font-weight: 500;
+}
+
+/* Inputs */
+.input-group {
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    color: #ff4b4b; /* Reddish Orange */
+    font-size: 14px;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+input {
+    width: 100%;
+    padding: 15px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    background-color: white;
+    font-size: 16px;
+    color: #333;
+    font-weight: 500;
+}
+
+input:focus {
+    box-shadow: 0 0 0 2px rgba(255, 75, 75, 0.3);
+}
+
+/* Code Input Specifics */
+.code-input {
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: 10px;
+    font-weight: 600;
+    color: #555; /* Grey text inside input */
+}
+
+.code-input::placeholder {
+    color: #ccc;
+    letter-spacing: 10px;
+}
+
+.helper-text {
+    color: #666;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+/* Button */
+.btn-submit {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #cc0000 0%, #000066 100%); /* Red to Dark Blue */
+    color: white;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+    margin-bottom: 25px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(204, 0, 0, 0.3);
+}
+
+.btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(204, 0, 0, 0.4);
+}
+
+/* Footer Links */
+.footer, .footer-links {
+    color: #aaa;
+    font-size: 14px;
+}
+
+.footer a, .footer-links a {
+    color: #4b7bff; /* Blue link */
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.footer a:hover, .footer-links a:hover {
+    color: #6ba0ff;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: 10px;
+}
+
+/* Dashboard */
+.dashboard-card {
+    background-color: #000000;
+    padding: 50px 40px;
+    border-radius: 20px;
+    width: 500px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    color: white;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.dashboard-header h1 {
+    font-size: 28px;
+    margin: 0;
+    color: #ffffff; /* Changed to white for better contrast on black */
+    font-weight: 700;
+}
+
+.btn-logout {
+    background-color: #ff3b3b;
+    color: white;
+    padding: 8px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+.btn-logout:hover {
+    background-color: #d32f2f;
+}
+
+.divider {
+    border: 0;
+    height: 1px;
+    background-color: #333;
+    margin: 20px 0;
+}
+
+.section-title {
+    color: #ffffff; /* Changed to white */
+    font-size: 18px;
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+.info-card {
+    background-color: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.info-label {
+    color: #000;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.info-value {
+    color: #555;
+    font-size: 14px;
+}
+
+.badge.verified {
+    background-color: #d4edda;
+    color: #155724;
+    padding: 5px 15px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+/* Success Overlay Box */
+.success-overlay {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #d4edda;
+    color: #155724;
+    padding: 20px 40px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    font-weight: 500;
+    font-size: 16px;
+    text-align: center;
+    border: 1px solid #c3e6cb;
+    animation: slideUp 0.5s ease-out;
+    z-index: 9999;
+    width: 90%;
+    max-width: 450px;
+}
+
+@keyframes slideUp {
+    from { bottom: -100px; opacity: 0; }
+    to { bottom: 30px; opacity: 1; }
+}
+

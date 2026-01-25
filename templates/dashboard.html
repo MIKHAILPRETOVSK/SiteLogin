@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Gabriel Antunes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="main-container">
+        <div class="dashboard-card">
+            <div class="dashboard-header">
+                <h1>Bem-vindo!</h1>
+                <a href="{{ url_for('logout') }}" class="btn-logout">Sair</a>
+            </div>
+            
+            <hr class="divider">
+            
+            <h2 class="section-title">Informações da Conta</h2>
+            
+            <div class="info-card">
+                <div class="info-label">Email:</div>
+                <div class="info-value">{{ current_user.email }}</div>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-label">Status:</div>
+                <div class="info-value">
+                    <span class="badge verified">Verificado</span>
+                </div>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-label">Conta criada em:</div>
+                <div class="info-value">{{ current_user.created_at.strftime('%d/%m/%Y %H:%M') }}</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

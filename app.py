@@ -96,7 +96,7 @@ def login_required(f):
 def send_verification_email(email, code):
     """Envia email de verificação com código de 6 dígitos"""
     if not EMAIL_ADDRESS or not EMAIL_PASSWORD:
-        print("ERRO: Credenciais de email não configuradas no ambiente.")
+        print("ERRO: EMAIL_ADDRESS ou EMAIL_PASSWORD não estão configurados.")
         return False
         
     try:
@@ -104,28 +104,26 @@ def send_verification_email(email, code):
         with open(template_path, 'r', encoding='utf-8') as f:
             html_template = f.read()
         
-        # Substituir placeholders
-        html_content = html_template.replace('{{CODE}}', code)
-        html_content = html_content.replace('{{SITE_NAME}}', SITE_NAME)
+        html_content = html_template.replace('{{CODE}}', code).replace('{{SITE_NAME}}', SITE_NAME)
         
-        # Criar mensagem
         msg = MIMEMultipart('alternative')
         msg['Subject'] = f'{SITE_NAME} - Código de Verificação'
         msg['From'] = EMAIL_ADDRESS
         msg['To'] = email
+        msg.attach(MIMEText(html_content, 'html'))
         
-        # Adicionar HTML
-        html_part = MIMEText(html_content, 'html')
-        msg.attach(html_part)
+        # TENTATIVA COM PORTA 587 (MAIS ESTÁVEL EM SERVIDORES)
+        print(f"Tentando enviar email para {email} via smtp.gmail.com:587...")
+        server = smtplib.SMTP('smtp.gmail.com', 587, timeout=20)
+        server.starttls() # Inicia criptografia
+        server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+        server.send_message(msg)
+        server.quit()
         
-        # Enviar email com timeout de 15 segundos
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=15) as smtp:
-            smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-            smtp.send_message(msg)
-        
+        print("Email enviado com sucesso!")
         return True
     except Exception as e:
-        print(f"Erro ao enviar email: {e}")
+        print(f"ERRO CRÍTICO AO ENVIAR EMAIL: {str(e)}")
         return False
 
 # ==================== ROTAS DE PÁGINAS ====================

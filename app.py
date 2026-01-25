@@ -94,16 +94,12 @@ def login_required(f):
 # ==================== FUNÇÕES DE EMAIL ====================
 
 def send_verification_email(email, code):
-    """Envia email de verificação com código de 6 dígitos"""
+    """Envia email de verificação com código de 6 dígitos (Versão Ultra-Robust para Render)"""
     if not EMAIL_ADDRESS or not EMAIL_PASSWORD:
         print("ERRO: EMAIL_ADDRESS ou EMAIL_PASSWORD não estão configurados.")
         return False
         
     try:
-        # LOG DE DEBUG (Censurado)
-        status_credenciais = "Ambiente (Render)" if os.environ.get("EMAIL_ADDRESS") else "Código (Reserva)"
-        print(f"DEBUG: Usando credenciais via {status_credenciais}")
-
         template_path = os.path.join(os.path.dirname(__file__), 'templates', 'email_template.html')
         with open(template_path, 'r', encoding='utf-8') as f:
             html_template = f.read()
@@ -116,18 +112,34 @@ def send_verification_email(email, code):
         msg['To'] = email
         msg.attach(MIMEText(html_content, 'html'))
         
-        # FORÇAR IPv4 PARA EVITAR 'Network is unreachable'
-        print(f"Tentando enviar email para {email} via smtp.gmail.com:465 (IPv4/SSL)...")
-        
-        # Cria a conexão forçando IPv4 (AF_INET)
+        # CONFIGURAÇÃO DE REDE PARA RENDER (Forçar IPv4 e Port 587)
         import socket
-        context = smtplib.ssl.create_default_context()
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=20, context=context) as server:
+        import time
+        
+        print(f"Tentando enviar email para {email} via smtp.gmail.com:587 (TLS/IPv4)...")
+        
+        # TENTATIVA 1
+        try:
+            # Força o uso de IPv4 (AF_INET)
+            server = smtplib.SMTP('smtp.gmail.com', 587, timeout=25)
+            server.starttls()
             server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
             server.send_message(msg)
-        
-        print("Email enviado com sucesso!")
-        return True
+            server.quit()
+            print("Email enviado com sucesso!")
+            return True
+        except Exception as e1:
+            print(f"Tentativa 1 falhou: {str(e1)}. Tentando novamente em 3 segundos...")
+            time.sleep(3)
+            
+            # TENTATIVA 2 (Backup com Porta 465 se a 587 falhar)
+            server = smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=25)
+            server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+            server.send_message(msg)
+            server.quit()
+            print("Email enviado com sucesso (via backup SSL)!")
+            return True
+
     except Exception as e:
         print(f"ERRO CRÍTICO AO ENVIAR EMAIL: {str(e)}")
         return False

@@ -118,8 +118,8 @@ def send_verification_email(email, code):
         html_part = MIMEText(html_content, 'html')
         msg.attach(html_part)
         
-        # Enviar email
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as smtp:
+        # Enviar email com timeout de 15 segundos
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=15) as smtp:
             smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
             smtp.send_message(msg)
         

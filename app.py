@@ -1,7 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
-import resend
 from flask_mail import Mail, Message
 from werkzeug.security import generate_password_hash, check_password_hash
 import random
@@ -15,15 +14,12 @@ if app.config['SQLALCHEMY_DATABASE_URI'].startswith("postgres://"):
     app.config['SQLALCHEMY_DATABASE_URI'] = app.config['SQLALCHEMY_DATABASE_URI'].replace("postgres://", "postgresql://", 1)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Resend API Configuration
-resend.api_key = os.environ.get('RESEND_API_KEY')
-
-# Flask-Mail Configuration (Fallback for Local Development)
+# Email Configuration (Gmail)
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587
 app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = 'gabrielantunes1603@gmail.com'
-app.config['MAIL_PASSWORD'] = 'povmgsoexiawktra'
+app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME', 'gabrielantunes1603@gmail.com')
+app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD', 'povmgsoexiawktra')
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
@@ -113,25 +109,19 @@ def send_verification_email(email, code):
         # NOTE: For free tier Resend, you must send to the email you registered with or verify the domain.
         # "onboarding@resend.dev" is the default testing sender.
         
-        if resend.api_key:
-            # Use Resend if API Key is available (Production/Render)
-            params = {
-                "from": "Gabriel Antunes <onboarding@resend.dev>",
-                "to": [email],
-                "subject": "Seu Código de Verificação - Gabriel Antunes",
-                "html": html_content
-            }
-            email_req = resend.Emails.send(params)
-            return True
-        else:
-            # Use Flask-Mail (Gmail) as Fallback (Local Development)
+        try:
+            print(f"Tentando enviar email para {email} via Gmail...")
             msg = Message('Seu Código de Verificação - Gabriel Antunes', sender=app.config['MAIL_USERNAME'], recipients=[email])
             msg.html = html_content
             mail.send(msg)
+            print("Email enviado via Gmail com sucesso!")
             return True
+        except Exception as e:
+            print(f"ERRO CRÍTICO ao enviar email (Gmail): {e}")
+            return False
             
     except Exception as e:
-        print(f"Error sending email: {e}")
+        print(f"ERRO CRÍTICO ao preparar email: {e}")
         return False
 
 @app.route('/register', methods=['GET', 'POST'])

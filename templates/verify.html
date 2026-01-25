@@ -1,60 +1,69 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificação - Gabriel Antunes</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <title>Verificação</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <div class="main-container">
-        <div class="login-card">
-            <h1>Sistema de Login<br>Gabriel Antunes</h1>
-            <p class="subtitle">Crie sua conta</p>
-            
-            <div class="verification-header">
-                <h2>Verificação de Email</h2>
-                <p>Enviamos um código de verificação para<br><span class="highlight-email">{{ email }}</span></p>
+    <div class="container">
+        <div class="auth-box verification-box">
+            <!-- Logo/Nome do Site -->
+            <div class="site-branding-auth">
+                <div class="site-title-auth">Teste Sistema Login</div>
+                <div class="site-author-auth">GABRIEL ANTUNES</div>
             </div>
             
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="messages">
-                        {% for category, message in messages %}
-                            <div class="msg {{ category }}">{{ message }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            {% endwith %}
-
-            <form method="POST" action="{{ url_for('verify_code') }}">
-                <input type="hidden" name="email" value="{{ email }}">
-                <div class="input-group">
+            <!-- Ícone de email -->
+            <div class="verification-icon">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+            </div>
+            
+            <!-- Título -->
+            <h1 class="auth-title">Verifique seu email</h1>
+            <p class="auth-subtitle">Digite o código de 6 dígitos que enviamos para seu email</p>
+            
+            <!-- Formulário de Verificação -->
+            <form id="verifyForm" class="auth-form">
+                <div class="form-group">
                     <label for="code">Código de Verificação</label>
-                    <input type="text" id="code" name="code" required maxlength="6" class="code-input" placeholder="0 0 0 0 0 0" {% if success_verify %}value="{{ request.form.code }}"{% endif %}>
-                    <p class="helper-text">Digite o código de 6 dígitos enviado para seu email</p>
+                    <input 
+                        type="text" 
+                        id="code" 
+                        name="code" 
+                        placeholder="000000"
+                        required
+                        maxlength="6"
+                        pattern="[0-9]{6}"
+                        inputmode="numeric"
+                        class="code-input"
+                        autocomplete="off"
+                    >
+                    <div class="code-help">Digite os 6 dígitos sem espaços</div>
                 </div>
-                <button type="submit" class="btn-submit">Verificar</button>
+                
+                <!-- Mensagem de erro/sucesso -->
+                <div id="message" class="message"></div>
+                
+                <!-- Botão de submit -->
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <span class="btn-text">Verificar Código</span>
+                    <span class="btn-loader"></span>
+                </button>
             </form>
             
-            <div class="footer-links">
-                <p>Não recebeu o código? <a href="{{ url_for('resend_code', email=email) }}">Reenviar código</a></p>
-                <br>
-                <a href="{{ url_for('register') }}" class="back-link">Voltar ao cadastro</a>
+            <!-- Link para reenviar código -->
+            <div class="auth-footer">
+                <p>Não recebeu o código? <a href="#" class="link" id="resendLink">Reenviar código</a></p>
+                <p class="resend-timer" id="resendTimer" style="display: none;">Reenviar em <span id="countdown">60</span>s</p>
             </div>
         </div>
     </div>
-
-    {% if success_verify %}
-    <div class="success-overlay">
-        Conta verificada com sucesso! Redirecionando para login...
-    </div>
-    <script>
-        setTimeout(function() {
-            window.location.href = "{{ url_for('login') }}";
-        }, 2000);
-    </script>
-    {% endif %}
+    
+    <script src="{{ url_for('static', filename='js/verify.js') }}"></script>
 </body>
 </html>

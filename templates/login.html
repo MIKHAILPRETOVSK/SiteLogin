@@ -1,55 +1,67 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Gabriel Antunes</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <div class="main-container">
-        <div class="login-card">
-            <h1>Sistema de Login<br>Gabriel Antunes</h1>
-            <p class="subtitle">Entre ou crie sua conta</p>
+    <div class="container">
+        <div class="auth-box">
+            <!-- Logo/Nome do Site -->
+            <div class="site-branding-auth">
+                <div class="site-title-auth">Teste Sistema Login</div>
+                <div class="site-author-auth">GABRIEL ANTUNES</div>
+            </div>
             
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="messages">
-                        {% for category, message in messages %}
-                            <div class="msg {{ category }}">{{ message }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            {% endwith %}
-
-            <form method="POST" action="{{ url_for('login') }}">
-                <div class="input-group">
+            <!-- Título -->
+            <h1 class="auth-title">Bem-vindo de volta</h1>
+            <p class="auth-subtitle">Entre com sua conta para continuar</p>
+            
+            <!-- Formulário de Login -->
+            <form id="loginForm" class="auth-form">
+                <div class="form-group">
                     <label for="email">Email</label>
-                    <input type="email" id="email" name="email" required {% if success_login %}value="{{ request.form.email }}"{% endif %}>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        placeholder="seu@email.com"
+                        required
+                        autocomplete="email"
+                    >
                 </div>
-                <div class="input-group">
+                
+                <div class="form-group">
                     <label for="password">Senha</label>
-                    <input type="password" id="password" name="password" required {% if success_login %}value="{{ request.form.password }}"{% endif %}>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        placeholder="••••••••"
+                        required
+                        autocomplete="current-password"
+                    >
                 </div>
-                <button type="submit" class="btn-submit">Entrar</button>
+                
+                <!-- Mensagem de erro/sucesso -->
+                <div id="message" class="message"></div>
+                
+                <!-- Botão de submit -->
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    <span class="btn-text">Entrar</span>
+                    <span class="btn-loader"></span>
+                </button>
             </form>
             
-            <div class="footer">
-                Não tem uma conta? <a href="{{ url_for('register') }}">Cadastre-se</a>
+            <!-- Link para registro -->
+            <div class="auth-footer">
+                <p>Não tem uma conta? <a href="/register" class="link">Criar conta</a></p>
             </div>
         </div>
     </div>
-
-    {% if success_login %}
-    <div class="success-overlay">
-        Login realizado com sucesso! Redirecionando...
-    </div>
-    <script>
-        setTimeout(function() {
-            window.location.href = "/";
-        }, 2000);
-    </script>
-    {% endif %}
+    
+    <script src="{{ url_for('static', filename='js/login.js') }}"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 """
 Login System by - Gabriel Antunes - Sistema de Autenticação
-Backend completo com Flask, SQLite, bcrypt e envio de email
+Vercel-Compatible Version (Uses /tmp for SQLite)
 """
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
@@ -17,38 +17,32 @@ from functools import wraps
 import pytz
 import time
 
-# Configuração para o arquivo na Raiz do projeto
 app = Flask(__name__, template_folder='templates', static_folder='static')
-app.secret_key = secrets.token_hex(32)  # Chave secura para sessões
+app.secret_key = secrets.token_hex(32)
 CORS(app)
 
-# Configurações de email (Seguro para Render/Koyeb)
-# Use variáveis de ambiente no painel do host: EMAIL_ADDRESS e EMAIL_PASSWORD
+# Configurações de email
 EMAIL_ADDRESS = os.environ.get("EMAIL_ADDRESS", "gabrielantunes1603@gmail.com")
 EMAIL_PASSWORD = os.environ.get("EMAIL_PASSWORD", "osffnaprzshxyzsw")
 SITE_NAME = "Login System by - Gabriel Antunes"
 
-# Timezone do Brasil
 BRAZIL_TZ = pytz.timezone('America/Sao_Paulo')
 
-# Caminho do banco de dados na raiz
-DB_PATH = os.path.join(os.path.dirname(__file__), 'database', 'users.db')
-
-# ==================== FUNÇÕES AUXILIARES ====================
+# AJUSTE PARA VERCEL: O único lugar onde podemos escrever arquivos é a pasta /tmp
+if os.environ.get('VERCEL'):
+    DB_PATH = '/tmp/users.db'
+else:
+    DB_PATH = os.path.join(os.path.dirname(__file__), 'database', 'users.db')
 
 def get_brazil_time():
-    """Retorna a data/hora atual no fuso horário de Brasília"""
     return datetime.now(BRAZIL_TZ)
 
 # ==================== BANCO DE DADOS ====================
 
 def init_db():
-    """Inicializa o banco de dados com as tabelas necessárias"""
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    """Inicializa o banco de dados. No Vercel, isso roda a cada requisição fria."""
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    
-    # Tabela de usuários
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,8 +52,6 @@ def init_db():
             created_at TIMESTAMP
         )
     ''')
-    
-    # Tabela de códigos de verificação
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS verification_codes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -70,35 +62,20 @@ def init_db():
             used INTEGER DEFAULT 0
         )
     ''')
-    
     conn.commit()
     conn.close()
 
 def get_db_connection():
-    """Retorna uma conexão com o banco de dados"""
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return sqlite3.connect(DB_PATH)
 
-# ==================== DECORADORES ====================
-
-def login_required(f):
-    """Decorator para proteger rotas que requerem autenticação"""
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if 'user_email' not in session:
-            return redirect(url_for('login_page'))
-        return f(*args, **kwargs)
-    return decorated_function
+# Garantir que o banco existe antes de qualquer rota
+init_db()
 
 # ==================== FUNÇÕES DE EMAIL ====================
 
 def send_verification_email(email, code):
-    """Envia email de verificação com Forçamento de IPv4 para Render"""
     if not EMAIL_ADDRESS or not EMAIL_PASSWORD:
-        print("ERRO: EMAIL_ADDRESS ou EMAIL_PASSWORD não estão configurados.")
         return False
-        
     try:
         template_path = os.path.join(os.path.dirname(__file__), 'templates', 'email_template.html')
         with open(template_path, 'r', encoding='utf-8') as f:
@@ -112,224 +89,114 @@ def send_verification_email(email, code):
         msg['To'] = email
         msg.attach(MIMEText(html_content, 'html'))
         
-        import socket
-        
-        # ESTRATÉGIA NUCLEAR: Forçar resolução DNS para IPv4
-        print(f"Tentando enviar email para {email} via smtp.gmail.com (Forçando IPv4)...")
-        
-        try:
-            # Tenta obter o IP do Gmail para evitar que o Render tente usar IPv6
-            gmail_ipv4 = socket.gethostbyname('smtp.gmail.com')
-            print(f"IP resolvido: {gmail_ipv4}")
-            
-            # TENTATIVA 1: Porta 587 (TLS) com IP Direto
-            server = smtplib.SMTP(gmail_ipv4, 587, timeout=30)
-            server.starttls()
-            server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-            server.send_message(msg)
-            server.quit()
-            print("Email enviado com sucesso via Porta 587!")
-            return True
-            
-        except Exception as e1:
-            print(f"Porta 587 falhou: {e1}. Tentando backup Porta 465...")
-            
-            # TENTATIVA 2: Porta 465 (SSL)
-            server = smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=30)
-            server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-            server.send_message(msg)
-            server.quit()
-            print("Email enviado com sucesso via Porta 465!")
-            return True
-
+        # Vercel costuma funcionar bem com a Porta 587
+        server = smtplib.SMTP('smtp.gmail.com', 587, timeout=20)
+        server.starttls()
+        server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+        server.send_message(msg)
+        server.quit()
+        return True
     except Exception as e:
-        print(f"ERRO CRÍTICO FINAL: {str(e)}")
+        print(f"Erro Email: {str(e)}")
         return False
 
-# ==================== ROTAS DE PÁGINAS ====================
+# ==================== ROTAS ====================
 
 @app.route('/')
 def index():
-    if 'user_email' in session:
-        return redirect(url_for('dashboard'))
+    if 'user_email' in session: return redirect(url_for('dashboard'))
     return redirect(url_for('login_page'))
 
 @app.route('/login')
 def login_page():
-    if 'user_email' in session:
-        return redirect(url_for('dashboard'))
     return render_template('login.html')
 
 @app.route('/register')
 def register_page():
-    if 'user_email' in session:
-        return redirect(url_for('dashboard'))
     return render_template('register.html')
 
 @app.route('/verify')
 def verify_page():
-    if 'pending_verification' not in session:
-        return redirect(url_for('login_page'))
+    if 'pending_verification' not in session: return redirect(url_for('login_page'))
     return render_template('verify.html')
 
 @app.route('/dashboard')
-@login_required
 def dashboard():
+    if 'user_email' not in session: return redirect(url_for('login_page'))
     conn = get_db_connection()
-    user = conn.execute('SELECT * FROM users WHERE email = ?', 
-                       (session['user_email'],)).fetchone()
+    conn.row_factory = sqlite3.Row
+    user = conn.execute('SELECT * FROM users WHERE email = ?', (session['user_email'],)).fetchone()
     conn.close()
-    
-    if not user:
-        session.clear()
-        return redirect(url_for('login_page'))
-    
     return render_template('dashboard.html', user=dict(user))
-
-# ==================== API ENDPOINTS ====================
 
 @app.route('/api/register', methods=['POST'])
 def api_register():
     data = request.json
-    email = data.get('email', '').strip().lower()
-    password = data.get('password', '')
-    confirm_password = data.get('confirm_password', '')
-    
-    if not email or not password:
-        return jsonify({'success': False, 'message': 'Email e senha são obrigatórios'}), 400
-    
-    if len(password) < 6:
-        return jsonify({'success': False, 'message': 'A senha deve ter pelo menos 6 caracteres'}), 400
-    
-    if password != confirm_password:
-        return jsonify({'success': False, 'message': 'As senhas não coincidem'}), 400
+    email, password = data.get('email', '').lower(), data.get('password', '')
     
     conn = get_db_connection()
-    existing_user = conn.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-    if existing_user:
+    if conn.execute('SELECT id FROM users WHERE email = ?', (email,)).fetchone():
         conn.close()
-        return jsonify({'success': False, 'message': 'Este email já está cadastrado'}), 400
+        return jsonify({'success': False, 'message': 'Email já cadastrado'}), 400
     
-    password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-    created_at = get_brazil_time().strftime('%Y-%m-%d %H:%M:%S')
+    pwd_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
+    now = get_brazil_time().strftime('%Y-%m-%d %H:%M:%S')
     
     try:
-        conn.execute('INSERT INTO users (email, password_hash, is_verified, created_at) VALUES (?, ?, 0, ?)',
-                    (email, password_hash, created_at))
+        cursor = conn.cursor()
+        cursor.execute('INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, ?)', (email, pwd_hash, now))
+        code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
+        exp = get_brazil_time() + timedelta(minutes=15)
+        cursor.execute('INSERT INTO verification_codes (email, code, expires_at) VALUES (?, ?, ?)', (email, code, exp))
         conn.commit()
+        
+        if send_verification_email(email, code):
+            session['pending_verification'] = email
+            return jsonify({'success': True, 'redirect': '/verify'})
+        return jsonify({'success': False, 'message': 'Erro ao enviar email'}), 500
     except Exception as e:
+        return jsonify({'success': False, 'message': f'Erro DB: {str(e)}'}), 500
+    finally:
         conn.close()
-        return jsonify({'success': False, 'message': 'Erro ao criar conta'}), 500
-    
-    verification_code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
-    expires_at = get_brazil_time() + timedelta(minutes=15)
-    
-    conn.execute('''
-        INSERT INTO verification_codes (email, code, expires_at) 
-        VALUES (?, ?, ?)
-    ''', (email, verification_code, expires_at))
-    conn.commit()
-    conn.close()
-    
-    if send_verification_email(email, verification_code):
-        session['pending_verification'] = email
-        return jsonify({
-            'success': True, 
-            'message': 'Conta criada! Verifique seu email para ativar.',
-            'redirect': '/verify'
-        })
-    else:
-        return jsonify({
-            'success': False, 
-            'message': 'Erro ao enviar email. Verifique as configurações do servidor.'
-        }), 500
 
 @app.route('/api/verify', methods=['POST'])
 def api_verify():
     data = request.json
     code = data.get('code', '').strip()
+    email = session.get('pending_verification')
     
-    if 'pending_verification' not in session:
-        return jsonify({'success': False, 'message': 'Sessão inválida'}), 400
-    
-    email = session['pending_verification']
     conn = get_db_connection()
-    verification = conn.execute('''
-        SELECT * FROM verification_codes 
-        WHERE email = ? AND code = ? AND used = 0
-        ORDER BY created_at DESC LIMIT 1
-    ''', (email, code)).fetchone()
+    conn.row_factory = sqlite3.Row
+    v = conn.execute('SELECT * FROM verification_codes WHERE email=? AND code=? AND used=0', (email, code)).fetchone()
     
-    if not verification:
+    if v:
+        conn.execute('UPDATE users SET is_verified=1 WHERE email=?', (email,))
+        conn.execute('UPDATE verification_codes SET used=1 WHERE id=?', (v['id'],))
+        conn.commit()
         conn.close()
-        return jsonify({'success': False, 'message': 'Código inválido ou expirado'}), 400
-    
-    from datetime import datetime as dt
-    expires_at = dt.fromisoformat(verification['expires_at'])
-    if expires_at.tzinfo:
-        expires_at = expires_at.replace(tzinfo=None)
-    current_time = get_brazil_time().replace(tzinfo=None)
-    
-    if current_time > expires_at:
-        conn.close()
-        return jsonify({'success': False, 'message': 'Código inválido ou expirado'}), 400
-    
-    conn.execute('UPDATE verification_codes SET used = 1 WHERE id = ?', (verification['id'],))
-    conn.execute('UPDATE users SET is_verified = 1 WHERE email = ?', (email,))
-    conn.commit()
+        session.pop('pending_verification', None)
+        session['user_email'] = email
+        return jsonify({'success': True, 'redirect': '/dashboard'})
     conn.close()
-    
-    session.pop('pending_verification', None)
-    session['user_email'] = email
-    
-    return jsonify({'success': True, 'message': 'Conta verificada!', 'redirect': '/dashboard'})
+    return jsonify({'success': False, 'message': 'Código inválido'}), 400
 
 @app.route('/api/login', methods=['POST'])
 def api_login():
     data = request.json
-    email = data.get('email', '').strip().lower()
-    password = data.get('password', '')
-    
+    email, password = data.get('email', '').lower(), data.get('password', '')
     conn = get_db_connection()
-    user = conn.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
+    conn.row_factory = sqlite3.Row
+    user = conn.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
     conn.close()
-    
-    if not user or not bcrypt.checkpw(password.encode('utf-8'), user['password_hash']):
-        return jsonify({'success': False, 'message': 'Email ou senha incorretos'}), 401
-    
-    if not user['is_verified']:
-        return jsonify({'success': False, 'message': 'Conta não verificada.'}), 401
-    
-    session['user_email'] = user['email']
-    return jsonify({'success': True, 'message': 'Bem-vindo!', 'redirect': '/dashboard'})
+    if user and bcrypt.checkpw(password.encode(), user['password_hash']) and user['is_verified']:
+        session['user_email'] = email
+        return jsonify({'success': True, 'redirect': '/dashboard'})
+    return jsonify({'success': False, 'message': 'Credenciais inválidas ou conta não verificada'}), 401
 
 @app.route('/api/logout', methods=['POST'])
 def api_logout():
     session.clear()
     return jsonify({'success': True, 'redirect': '/login'})
 
-@app.route('/api/resend-code', methods=['POST'])
-def api_resend_code():
-    if 'pending_verification' not in session:
-        return jsonify({'success': False, 'message': 'Sessão inválida'}), 400
-    
-    email = session['pending_verification']
-    verification_code = ''.join([str(secrets.randbelow(10)) for _ in range(6)])
-    expires_at = get_brazil_time() + timedelta(minutes=15)
-    
-    conn = get_db_connection()
-    conn.execute('INSERT INTO verification_codes (email, code, expires_at) VALUES (?, ?, ?)', 
-                (email, verification_code, expires_at))
-    conn.commit()
-    conn.close()
-    
-    if send_verification_email(email, verification_code):
-        return jsonify({'success': True, 'message': 'Código reenviado!'})
-    return jsonify({'success': False, 'message': 'Erro ao reenviar.'}), 500
-
-# ==================== INICIALIZAÇÃO ====================
-
-init_db()
-
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True)
